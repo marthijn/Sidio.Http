@@ -193,6 +193,21 @@ public sealed partial class Url : IUrl
         return builder.ToString();
     }
 
+    /// <inheritdoc />
+    public Uri ToUri()
+    {
+        if (IsAbsolute)
+        {
+            return Uri.TryCreate(ToString(), UriKind.Absolute, out var absoluteUri)
+                ? absoluteUri
+                : throw new InvalidOperationException($"Cannot convert '{this}' to a URI.");
+        }
+
+        return Uri.TryCreate(ToString(), UriKind.Relative, out var uri)
+            ? uri
+            : throw new InvalidOperationException($"Cannot convert '{this}' to a URI.");
+    }
+
     /// <summary>
     /// Creates a new <see cref="Url"/> instance from the specified URL string.
     /// </summary>
@@ -223,31 +238,14 @@ public sealed partial class Url : IUrl
     /// <param name="url">The URL to convert.</param>
     /// <returns>An absolute or relative URI representing the URL.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the URL cannot be represented as a URI.</exception>
-    public static implicit operator Uri(Url url)
-    {
-        ArgumentNullException.ThrowIfNull(url);
-
-        if (url.IsAbsolute)
-        {
-            return Uri.TryCreate(url.ToString(), UriKind.Absolute, out var absoluteUri)
-                ? absoluteUri
-                : throw new InvalidOperationException($"Cannot convert '{url}' to a URI.");
-        }
-
-        return Uri.TryCreate(url.ToString(), UriKind.Relative, out var uri)
-            ? uri
-            : throw new InvalidOperationException($"Cannot convert '{url}' to a URI.");
-    }
+    public static implicit operator Uri(Url url) => url.ToUri();
 
     /// <summary>
     /// Converts a <see cref="Uri"/> to a <see cref="Url"/>.
     /// </summary>
     /// <param name="uri">The URI to convert.</param>
     /// <returns>A URL representing the URI.</returns>
-    public static implicit operator Url(Uri uri)
-    {
-        return From(uri);
-    }
+    public static implicit operator Url(Uri uri) => From(uri);
 
     private static Url Create(Uri uri)
     {

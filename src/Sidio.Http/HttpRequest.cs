@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Sidio.Http.RequestContent;
 
 namespace Sidio.Http;
 
@@ -21,8 +22,8 @@ public sealed partial class HttpRequest : IHttpRequest
     {
         Url = url;
         Method = method;
-        Content = content;
         _headers = headers;
+        WithContent(content);
     }
 
     /// <inheritdoc />
@@ -32,7 +33,7 @@ public sealed partial class HttpRequest : IHttpRequest
     public IUrl? Url { get; private set; }
 
     /// <inheritdoc />
-    public HttpContent? Content { get; private set; }
+    public IHttpContentBuilder? Content { get; private set; }
 
     /// <inheritdoc />
     public RequestHeaderCollection Headers => _headers ??= new RequestHeaderCollection();

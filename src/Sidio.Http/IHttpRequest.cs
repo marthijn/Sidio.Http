@@ -1,4 +1,6 @@
-﻿namespace Sidio.Http;
+﻿using Sidio.Http.RequestContent;
+
+namespace Sidio.Http;
 
 /// <summary>
 /// Defines the contract for an HTTP request, including properties for the HTTP method, URL, headers, and content.
@@ -18,7 +20,7 @@ public interface IHttpRequest
     /// <summary>
     /// Gets the content of the request. This property can be null if the request does not have a body (e.g., for GET requests).
     /// </summary>
-    HttpContent? Content { get; }
+    IHttpContentBuilder? Content { get; }
 
     /// <summary>
     /// Gets the headers for the request.

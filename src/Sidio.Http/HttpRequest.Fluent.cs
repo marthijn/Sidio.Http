@@ -1,4 +1,6 @@
-﻿namespace Sidio.Http;
+﻿using Sidio.Http.RequestContent;
+
+namespace Sidio.Http;
 
 public sealed partial class HttpRequest
 {
@@ -92,11 +94,37 @@ public sealed partial class HttpRequest
     /// <summary>
     /// Sets the content of the request.
     /// </summary>
+    /// <remarks>When adding JSON content, use <see cref="WithJsonContent{T}"/>.</remarks>
     /// <param name="content">The HTTP content.</param>
     /// <returns>The current <see cref="HttpRequest"/> instance.</returns>
     public HttpRequest WithContent(HttpContent? content)
     {
-        Content = content;
+        if (content is not null)
+        {
+            Content = new DefaultHttpContentBuilder
+            {
+                HttpContent = content,
+            };
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the JSON content of the request.
+    /// </summary>
+    /// <param name="content">The content to serialize as JSON.</param>
+    /// <returns>The current <see cref="HttpRequest"/> instance.</returns>
+    public HttpRequest WithJsonContent<T>(T content)
+    {
+        if (content is not null)
+        {
+            Content = new JsonHttpContentBuilder<T>
+            {
+                Content = content,
+            };
+        }
+
         return this;
     }
 }

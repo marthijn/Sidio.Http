@@ -1,4 +1,6 @@
-﻿namespace Sidio.Http.Tests;
+﻿using Sidio.Http.Serialization;
+
+namespace Sidio.Http.Tests;
 
 public sealed partial class HttpRequestTests
 {
@@ -18,7 +20,8 @@ public sealed partial class HttpRequestTests
         // Assert
         httpRequest.Method.Should().Be(method);
         httpRequest.Url.Should().Be(url);
-        httpRequest.Content.Should().Be(content);
+        httpRequest.Content.Should().NotBeNull();
+        httpRequest.Content.ToHttpContent(new SystemTextJsonSerializer()).Should().Be(content);
         httpRequest.Headers.Should().BeSameAs(headers);
     }
 
