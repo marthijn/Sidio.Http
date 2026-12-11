@@ -10,14 +10,17 @@ namespace Sidio.Http;
 internal sealed class HttpResponseData
 {
     private readonly byte[] _data;
-    private readonly string? _charSet;
     private readonly IJsonSerializer _jsonSerializer;
+    private readonly Encoding _encoding;
+    private string? _stringData;
 
     public HttpResponseData(byte[] data, string? charSet, IJsonSerializer jsonSerializer)
     {
         _data = data;
-        _charSet = charSet;
         _jsonSerializer = jsonSerializer;
+        _encoding = string.IsNullOrWhiteSpace(charSet)
+            ? Encoding.UTF8
+            : Encoding.GetEncoding(charSet.Trim('"'));
     }
 
     public T? AsJson<T>()
@@ -28,16 +31,8 @@ internal sealed class HttpResponseData
 
     public string AsString()
     {
-        var encoding = GetEncoding();
-        return encoding.GetString(_data);
+        return _stringData ??= _encoding.GetString(_data);
     }
 
     public byte[] AsByteArray() => _data;
-
-    private Encoding GetEncoding()
-    {
-        return string.IsNullOrWhiteSpace(_charSet)
-            ? Encoding.UTF8
-            : Encoding.GetEncoding(_charSet.Trim('"'));
-    }
 }

@@ -47,6 +47,11 @@ public sealed class FluentHttpClient : IFluentHttpClient
         return this;
     }
 
+    /// <summary>
+    /// Sets the base address of the wrapped <see cref="HttpClient"/>.
+    /// </summary>
+    /// <param name="baseUrl">An absolute base URL.</param>
+    /// <returns>The fluent HTTP client.</returns>
     public FluentHttpClient WithBaseUrl(string baseUrl)
     {
         ArgumentException.ThrowIfNullOrEmpty(baseUrl);
@@ -55,11 +60,16 @@ public sealed class FluentHttpClient : IFluentHttpClient
         return this;
     }
 
+    /// <summary>
+    /// Sends the specified HTTP request asynchronously and returns the corresponding <see cref="HttpResponse"/>.
+    /// </summary>
+    /// <param name="request">The HTTP request to send.</param>
+    /// <param name="cancellationToken">A cancellation token that can be used to cancel the request.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
     public Task<HttpResponse> SendAsync(HttpRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        WithRequest(request);
-        return SendAsync(cancellationToken);
+        return SendAsyncCore(request, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -70,16 +80,21 @@ public sealed class FluentHttpClient : IFluentHttpClient
             throw new InvalidOperationException("No HTTP request has been set. Use WithRequest() to set a request before sending.");
         }
 
-        var requestUri = GetRequestUri();
+        return await SendAsyncCore(Request, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<HttpResponse> SendAsyncCore(IHttpRequest request, CancellationToken cancellationToken)
+    {
+        var requestUri = GetRequestUri(request);
 
         using var httpRequestMessage = new HttpRequestMessage(
-            Request.Method ?? throw new InvalidOperationException("Request method is not set."),
+            request.Method ?? throw new InvalidOperationException("Request method is not set."),
             requestUri);
-        httpRequestMessage.Content = Request.Content?.ToHttpContent(_jsonSerializer);
+        httpRequestMessage.Content = request.Content?.ToHttpContent(_jsonSerializer);
 
-        foreach (var header in Request.Headers.Headers)
+        foreach (var header in request.Headers.Headers)
         {
-            httpRequestMessage.Headers.TryAddWithoutValidation(header.Key, header.Value?.ToString());
+            httpRequestMessage.Headers.TryAddWithoutValidation(header.Key, header.Value);
         }
 
         try
@@ -88,20 +103,20 @@ public sealed class FluentHttpClient : IFluentHttpClient
             {
                 _logger.LogInformation(
                     "Sending HTTP request: {Method} {Url}",
-                    Request.Method,
+                    request.Method,
                     requestUri);
             }
 
             using var responseMessage =
                 await HttpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
-            var response = await HttpResponse.CreateAsync(Request, responseMessage, _jsonSerializer, cancellationToken)
+            var response = await HttpResponse.CreateAsync(request, responseMessage, _jsonSerializer, cancellationToken)
                 .ConfigureAwait(false);
 
             if (_logger.IsEnabled(LogLevel.Trace))
             {
                 _logger.LogTrace(
                     "HTTP response received: {Method} {Url} - Response: {StatusCode} {Content}",
-                    Request.Method,
+                    request.Method,
                     requestUri,
                     response.StatusCode,
                     response.AsString());
@@ -110,23 +125,23 @@ public sealed class FluentHttpClient : IFluentHttpClient
             {
                 _logger.LogInformation(
                     "HTTP response received: {Method} {Url} - Response: {StatusCode}",
-                    Request.Method,
+                    request.Method,
                     requestUri,
                     response.StatusCode);
             }
 
             return response;
         }
-        catch (HttpRequestException httpRequestException) when (HandleException(httpRequestException, requestUri, Request.Method))
+        catch (HttpRequestException httpRequestException) when (HandleException(httpRequestException, requestUri, request.Method))
         {
-            return HttpResponse.Create(Request, httpRequestException);
+            return HttpResponse.Create(request, httpRequestException);
         }
         // ReSharper disable once InconsistentNaming
-        catch (HttpIOException httpIOException) when (HandleException(httpIOException, requestUri, Request.Method))
+        catch (HttpIOException httpIOException) when (HandleException(httpIOException, requestUri, request.Method))
         {
-            return HttpResponse.Create(Request, httpIOException);
+            return HttpResponse.Create(request, httpIOException);
         }
-        catch (Exception ex) when (HandleException(ex, requestUri, Request.Method))
+        catch (Exception ex) when (HandleException(ex, requestUri, request.Method))
         {
             throw;
         }
@@ -166,21 +181,21 @@ public sealed class FluentHttpClient : IFluentHttpClient
         }
     }
 
-    private Uri GetRequestUri()
+    private Uri GetRequestUri(IHttpRequest request)
     {
-        if (Request?.Url is null)
+        if (request.Url is null)
         {
             throw new InvalidOperationException("No URL has been set for the request.");
         }
 
-        if (Request.Url.IsAbsolute)
+        if (request.Url.IsAbsolute)
         {
             if (HttpClient.BaseAddress is not null)
             {
                 _logger.LogWarning("The request URL is absolute, but the HttpClient has a BaseAddress set, the BaseAddress will be ignored");
             }
 
-            return Request.Url.ToUri();
+            return request.Url.ToUri();
         }
 
         if (HttpClient.BaseAddress is null)
@@ -188,7 +203,7 @@ public sealed class FluentHttpClient : IFluentHttpClient
             throw new InvalidOperationException("The request URL is relative, but the HttpClient does not have a BaseAddress set.");
         }
 
-        return new Uri(HttpClient.BaseAddress, Request.Url.ToUri());
+        return new Uri(HttpClient.BaseAddress, request.Url.ToUri());
     }
 
     /// <inheritdoc />

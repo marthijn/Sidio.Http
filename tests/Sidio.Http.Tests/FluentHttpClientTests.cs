@@ -1,6 +1,7 @@
 ﻿#if NET10_0
 using System.Net.Http.Json;
 #endif
+using System.Net;
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,6 +11,30 @@ namespace Sidio.Http.Tests;
 
 public sealed class FluentHttpClientTests
 {
+    [Fact]
+    public async Task SendAsync_WithRepeatedHeaders_ShouldSendEveryValue()
+    {
+        // Arrange
+        var httpRequest = new HttpRequest(HttpMethod.Get, new Url().WithScheme("https").WithHost("example.com"));
+        httpRequest.AddHeader("X-Test", new[] { "one", "two" });
+
+        var mockHttp = new MockHttpMessageHandler();
+        mockHttp.When("https://example.com/*")
+            .With(req => req.Headers.GetValues("X-Test").SequenceEqual(new[] { "one", "two" }))
+            .Respond(HttpStatusCode.OK);
+
+        var httpClient = new FluentHttpClient(
+            mockHttp.ToHttpClient(),
+            new SystemTextJsonSerializer(),
+            NullLogger<FluentHttpClient>.Instance);
+
+        // Act
+        using var response = await httpClient.SendAsync(httpRequest, TestContext.Current.CancellationToken);
+
+        // Assert
+        response.StatusCode.Should().Be(200);
+    }
+
     [Fact]
     public void WithRequest_ShouldSetRequestProperty()
     {

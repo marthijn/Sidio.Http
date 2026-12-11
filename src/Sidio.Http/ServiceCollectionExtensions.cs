@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sidio.Http.Serialization;
 
 namespace Sidio.Http;
@@ -18,9 +19,10 @@ public static class ServiceCollectionExtensions
     /// <returns>The updated service collection.</returns>
     public static IServiceCollection AddFluentHttpClientFactory(this IServiceCollection serviceCollection, JsonSerializerOptions? options = null)
     {
-        serviceCollection.AddSingleton<IJsonSerializer, SystemTextJsonSerializer>(x =>
+        serviceCollection.AddHttpClient();
+        serviceCollection.TryAddSingleton<IJsonSerializer>(x =>
             new SystemTextJsonSerializer(options ?? new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-        serviceCollection.AddSingleton<IFluentHttpClientFactory, FluentHttpClientFactory>();
+        serviceCollection.TryAddSingleton<IFluentHttpClientFactory, FluentHttpClientFactory>();
 
         return serviceCollection;
     }
@@ -34,8 +36,9 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddFluentHttpClientFactory<TJsonSerializer>(this IServiceCollection serviceCollection)
         where TJsonSerializer : class, IJsonSerializer
     {
-        serviceCollection.AddSingleton<IJsonSerializer, TJsonSerializer>();
-        serviceCollection.AddSingleton<IFluentHttpClientFactory, FluentHttpClientFactory>();
+        serviceCollection.AddHttpClient();
+        serviceCollection.TryAddSingleton<IJsonSerializer, TJsonSerializer>();
+        serviceCollection.TryAddSingleton<IFluentHttpClientFactory, FluentHttpClientFactory>();
 
         return serviceCollection;
     }

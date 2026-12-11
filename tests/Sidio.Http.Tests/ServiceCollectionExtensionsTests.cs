@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Sidio.Http.Serialization;
 
 namespace Sidio.Http.Tests;
@@ -11,8 +10,6 @@ public sealed class ServiceCollectionExtensionsTests
     {
         // Arrange
         var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton(Mock.Of<IHttpClientFactory>());
-        serviceCollection.AddSingleton(Mock.Of<ILoggerFactory>());
 
         // Act
         var result = serviceCollection.AddFluentHttpClientFactory();
@@ -32,8 +29,6 @@ public sealed class ServiceCollectionExtensionsTests
     {
         // Arrange
         var serviceCollection = new ServiceCollection();
-        serviceCollection.AddSingleton(Mock.Of<IHttpClientFactory>());
-        serviceCollection.AddSingleton(Mock.Of<ILoggerFactory>());
 
         // Act
         var result = serviceCollection.AddFluentHttpClientFactory<CustomJsonSerializer>();
